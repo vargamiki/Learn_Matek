@@ -1,4 +1,4 @@
-// A szöveges feladat felülete: A és B lépés, 5×5-ös jegyzetelő, közös számbillentyűzet.
+// A szöveges feladat (A és B lépés) és a becslés felülete, mellettük 5×5-ös jegyzetelő.
 // Minimális DOM-tesztkeret, nem böngészőteszt. Futtatás: node tests/steps-ui.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -12,23 +12,23 @@ class Element extends EventTarget {
   }
   append(...nodes) { this.children.push(...nodes); }
   setAttribute(k, v) { this.attrs[k] = v; }
+  removeAttribute(k) { delete this.attrs[k]; }
   click() { if (!this.disabled) this.dispatchEvent(new Event("click")); }
   select() {}
   focus() { focused = this; this.dispatchEvent(new Event("focus")); }
 }
 globalThis.document = { createElement: tag => new Element(tag) };
-const { stepsUI } = await import("../js/pack/answer-ui.js");
+const { numberScratchUI, stepsUI } = await import("../js/pack/answer-ui.js");
 
 const setup = () => {
   const box = new Element("div"), submits = [];
   const ui = stepsUI(box, { answering: () => true, submit: () => submits.push(ui.read()), focus: n => n.focus() },
     [{ label: "emlős", correct: 275 }, { label: "együtt", correct: 520 }]);
-  const [main, note] = box.children[0].children, [rows, pad] = main.children;
-  const [a, b] = rows.children.map(r => r.children[2]), cells = note.children[1].children;
-  const press = keys => [...keys].forEach(k => pad.children["1234567890+−=⌫".indexOf(k)].click());
+  const [main, note] = box.children[0].children;
+  const [a, b] = main.children.map(r => r.children[2]), cells = note.children[1].children;
   const type = (input, v) => { input.value = v; input.dispatchEvent(new Event("input")); };
   const key = (input, k) => input.dispatchEvent(Object.assign(new Event("keydown", { cancelable: true }), { key: k }));
-  return { ui, a, b, cells, pad, press, type, key, submits };
+  return { ui, main, a, b, cells, type, key, submits };
 };
 
 test("A és B kell a válaszhoz; Enter A-ból B-be lép, B-ből ellenőriz", () => {
@@ -39,12 +39,8 @@ test("A és B kell a válaszhoz; Enter A-ból B-be lép, B-ből ellenőriz", () 
   type(b, "520"); key(b, "Enter"); assert.deepEqual(submits, [[275, 520]]);
 });
 
-test("a számbillentyűzet az aktív mezőbe ír; műveleti jel csak a hálóba kerül", () => {
-  const { a, b, cells, press } = setup();
-  press("27+5"); assert.equal(a.value, "275");
-  b.focus(); press("52⌫"); assert.equal(b.value, "5");
-  cells[5].focus(); press("+"); assert.equal(cells[5].value, "+");
-  assert.equal(a.value, "275"); assert.equal(b.value, "5");
+test("nincs képernyős számbillentyűzet, csak az A és a B sor", () => {
+  assert.equal(setup().main.children.length, 2);
 });
 
 test("jegyzetelő: 25 kocka, nyilak és a háló széle; a válaszba nem számít", () => {
@@ -59,12 +55,10 @@ test("jegyzetelő: 25 kocka, nyilak és a háló széle; a válaszba nem számí
 });
 
 test("jegyzetelő: beírás és törlés után a kocka marad aktív, a szomszédhoz nem nyúl", () => {
-  const { cells, press, type } = setup();
-  cells[7].focus(); type(cells[7], "3"); assert.equal(focused, cells[7]);
-  type(cells[7], "35"); assert.equal(cells[7].value, "5");
-  cells[8].focus(); press("1"); assert.equal(focused, cells[8]);
-  press("2"); assert.equal(cells[8].value, "2"); assert.equal(cells[9].value, "");
-  press("⌫⌫"); assert.equal(cells[8].value, ""); assert.equal(cells[7].value, "5"); assert.equal(focused, cells[8]);
+  const { cells, type } = setup();
+  cells[8].focus(); type(cells[8], "1"); assert.equal(focused, cells[8]);
+  cells[7].focus(); type(cells[7], "35"); assert.equal(cells[7].value, "5"); assert.equal(focused, cells[7]);
+  type(cells[7], ""); assert.equal(focused, cells[7]); assert.equal(cells[8].value, "1");
 });
 
 test("markWrong csak a hibás lépést jelöli, a jegyzet megmarad", () => {
@@ -75,8 +69,19 @@ test("markWrong csak a hibás lépést jelöli, a jegyzet megmarad", () => {
 });
 
 test("showCorrect kitölti a két lépést, és mindent zárol", () => {
-  const { ui, a, b, cells, pad } = setup();
+  const { ui, a, b, cells } = setup();
   ui.showCorrect();
   assert.deepEqual([a.value, b.value], ["275", "520"]);
-  assert([a, b, ...cells, ...pad.children].every(x => x.disabled));
+  assert([a, b, ...cells].every(x => x.disabled));
+});
+
+test("becslés: egy számmező és jegyzetelő; a jegyzet nem válasz, a zárolás a hálóra is érvényes", () => {
+  const box = new Element("div");
+  const ui = numberScratchUI(box, { answering: () => true, submit() {} }, 670);
+  const [main, note] = box.children[0].children, [input] = main.children, cells = note.children[1].children;
+  assert.equal(main.children.length, 1); assert.equal(cells.length, 25);
+  cells[0].value = "9"; assert.equal(ui.read(), null);
+  input.value = "670"; assert.equal(ui.read(), 670);
+  ui.showCorrect(); assert.equal(input.value, "670");
+  assert([input, ...cells].every(x => x.disabled));
 });

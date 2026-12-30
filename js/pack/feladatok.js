@@ -2,7 +2,7 @@
 // Négy típus, mindegyik { id, subs, gen(sub, rng) } alakú; a gen egy feladatmezőket ad vissza (q, answer, hint, steps).
 // A számokat mindig a kapott rng adja, így a teszt magozva ugyanazt kapja vissza.
 
-import { digitsUI, stepsUI } from "./answer-ui.js";
+import { digitsUI, numberScratchUI, stepsUI } from "./answer-ui.js";
 
 const fmt = n => String(n);
 // Írásbeli összeadás/kivonás oszlopos kirakása (monospace, jobbra zárt)
@@ -25,6 +25,8 @@ const IRAS = {
       return {
         q: `<b>Becsülj!</b> Kerekítsd a tagokat tízesekre, és add össze a kerekített számokat:<br>${a} + ${b} ≈ ?`,
         answer: { kind: "number", correct: ans },
+        // a számmező mellé jegyzetelő is kerül
+        render: (box, io) => numberScratchUI(box, io, ans),
         hint: "Előbb kerekítsd mindkét számot a legközelebbi tízesre.",
         steps: [`${a} ≈ ${ra}`, `${b} ≈ ${rb}`, `${ra} + ${rb} = ${ans}`],
       };

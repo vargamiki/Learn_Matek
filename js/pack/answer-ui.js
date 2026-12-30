@@ -3,6 +3,8 @@
 // ahány jegyű az eredmény (egyesek, tízesek, százasok), és a fókusz az egyesektől indul, balra lép.
 // A vezérlő a keret szerződése szerint: read() kötelező, a többi elhagyható. io: { submit, answering, focus? }.
 import { el, btn } from "../core/dom.js";
+import { numberUI } from "../core/answer-ui.js";
+import { readNumber } from "../core/answer-spec.js";
 
 const PLACES = ["egyes", "tízes", "százas", "ezres"];
 const LABELS = ["Egyesek jegye", "Tízesek jegye", "Százasok jegye", "Ezresek jegye"];
@@ -78,47 +80,18 @@ export function digitsUI(box, io, correct) {
   };
 }
 
-// ===== Szöveges feladat: két lépés (A, B) és egy négyzethálós jegyzetelő =====
-// Az A és a B mező számít a válaszba; a négyzetháló csak segédlet: nem ellenőrizzük és nem mentjük.
+// ===== Négyzethálós jegyzetelő (5×5): csak segédlet, nem ellenőrizzük és nem mentjük =====
 const GRID = 5;
 
-// steps: [{ label, correct }, …]; read(): a beírt számok tömbje, vagy null, ha valamelyik mező üres
-export function stepsUI(box, io, steps) {
-  const live = () => io.answering();
-  const strip = (input, re, max) => { input.value = input.value.replace(/-/g, "−").replace(re, "").slice(-max); };
-  let active = null;
-  const field = (cls, label) => {
-    const input = el("input", cls);
-    input.type = "text"; input.inputMode = "numeric"; input.autocomplete = "off";
-    input.setAttribute("aria-label", label);
-    input.addEventListener("focus", () => { active = input; });
-    return input;
-  };
-
-  const rows = el("div", "ab-rows");
-  const ins = steps.map(({ label }, k) => {
-    const name = "AB"[k], input = field("ans-in short", `${name}: ${label}`);
-    input.maxLength = 4;
-    input.addEventListener("input", () => { strip(input, /\D/g, 4); input.classList.remove("wrong"); });
-    input.addEventListener("keydown", e => {
-      if (e.key !== "Enter") return;
-      e.preventDefault();
-      if (e.repeat) return;
-      if (k < steps.length - 1) ins[k + 1].focus(); else io.submit();
-    });
-    const line = el("label", "ab-row");
-    line.append(el("b", "ab-name", `${name}:`), el("span", "ab-label", label), input);
-    rows.append(line);
-    return input;
-  });
-
-  // a hálóban egy kocka egy jel; beírás után a kocka marad aktív (az összeget jobbról balra írjuk), a nyilak a szomszéd kockára visznek
+// egy kocka egy jel; beírás után a kocka marad aktív (az összeget jobbról balra írjuk), a nyilak a szomszéd kockára visznek
+function scratchPad() {
   const grid = el("div", "scratch-grid");
   const cells = Array.from({ length: GRID * GRID }, (_, k) => {
-    const r = Math.floor(k / GRID), c = k % GRID;
-    const input = field("scratch-cell", `Jegyzet, ${r + 1}. sor, ${c + 1}. kocka`);
+    const input = el("input", "scratch-cell");
+    input.type = "text"; input.inputMode = "numeric"; input.autocomplete = "off";
+    input.setAttribute("aria-label", `Jegyzet, ${Math.floor(k / GRID) + 1}. sor, ${k % GRID + 1}. kocka`);
     input.addEventListener("focus", () => input.select?.());
-    input.addEventListener("input", () => { strip(input, /[^\d+−=]/g, 1); });
+    input.addEventListener("input", () => { input.value = input.value.replace(/-/g, "−").replace(/[^\d+−=]/g, "").slice(-1); });
     input.addEventListener("keydown", e => {
       const step = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0], Enter: [1, 0] }[e.key];
       if (step) { e.preventDefault(); move(k, ...step); }
@@ -130,36 +103,50 @@ export function stepsUI(box, io, steps) {
     const r = Math.floor(k / GRID) + dr, c = k % GRID + dc;
     if (r >= 0 && r < GRID && c >= 0 && c < GRID) cells[r * GRID + c].focus();
   };
+  const node = el("div", "scratch");
+  node.append(el("small", "soft", "✏️ Jegyzetelő (nem kell kitölteni)"), grid);
+  return { node, lock: () => cells.forEach(c => { c.disabled = true; }) };
+}
 
-  const press = key => {
-    if (!live()) return;
-    const k = cells.indexOf(active);
-    if (k >= 0) {
-      cells[k].value = key === "⌫" ? "" : key;
-      cells[k].focus();
-      return;
-    }
-    const input = active || ins[0];
-    if (key === "⌫") input.value = input.value.slice(0, -1);
-    else if (/\d/.test(key) && input.value.length < 4) input.value += key;
-    input.classList.remove("wrong");
-    input.focus();
-  };
-  const pad = el("div", "numpad");
-  const padButtons = [..."1234567890+−=", "⌫"].map(key => {
-    const b = btn("", key, () => press(key));
-    b.addEventListener("mousedown", e => e.preventDefault());
-    pad.append(b);
-    return b;
+// a válaszmezők balra, a jegyzetelő melléjük
+function besideScratch(box, main, pad) {
+  const wrap = el("div", "ab-wrap");
+  wrap.append(main, pad.node); box.append(wrap);
+}
+
+// ===== Egy szám a válasz, mellette jegyzetelő (becslés) =====
+export function numberScratchUI(box, io, correct) {
+  const main = el("div", "ab-main"), pad = scratchPad();
+  const ui = numberUI(main, io, { read: readNumber, correct });
+  besideScratch(box, main, pad);
+  const locking = fn => () => { fn(); pad.lock(); };
+  return { ...ui, lock: locking(ui.lock), markRight: locking(ui.markRight), showCorrect: locking(ui.showCorrect) };
+}
+
+// ===== Szöveges feladat: két lépés (A, B) és a jegyzetelő =====
+// steps: [{ label, correct }, …]; read(): a beírt számok tömbje, vagy null, ha valamelyik mező üres
+export function stepsUI(box, io, steps) {
+  const main = el("div", "ab-main ab-rows"), pad = scratchPad();
+  const ins = steps.map(({ label }, k) => {
+    const name = "AB"[k], input = el("input", "ans-in short");
+    input.type = "text"; input.inputMode = "numeric"; input.autocomplete = "off"; input.maxLength = 4;
+    input.setAttribute("aria-label", `${name}: ${label}`);
+    input.addEventListener("input", () => { input.value = input.value.replace(/\D/g, ""); input.classList.remove("wrong"); });
+    input.addEventListener("keydown", e => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      if (e.repeat) return;
+      if (k < steps.length - 1) ins[k + 1].focus(); else io.submit();
+    });
+    const line = el("label", "ab-row");
+    line.append(el("b", "ab-name", `${name}:`), el("span", "ab-label", label), input);
+    main.append(line);
+    return input;
   });
-
-  const note = el("div", "scratch");
-  note.append(el("small", "soft", "✏️ Jegyzetelő (nem kell kitölteni)"), grid);
-  const main = el("div", "ab-main"), wrap = el("div", "ab-wrap");
-  main.append(rows, pad); wrap.append(main, note); box.append(wrap);
+  besideScratch(box, main, pad);
   if (io.focus) io.focus(ins[0]); else setTimeout(() => { if (ins[0].isConnected) ins[0].focus(); }, 30);
 
-  const lock = () => { [...ins, ...cells, ...padButtons].forEach(x => { x.disabled = true; }); };
+  const lock = () => { ins.forEach(i => { i.disabled = true; }); pad.lock(); };
   const right = () => { ins.forEach(i => { i.classList.remove("wrong"); i.classList.add("right"); }); lock(); };
   return {
     auto: false,
