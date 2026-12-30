@@ -1,0 +1,86 @@
+// A 3. osztályos matek saját tesztje: a generátor válaszát a kérdés szövegéből függetlenül újraszámoljuk.
+// Futtatás: node tests/matek3-pack.test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { PACK } from '../js/pack/index.js';
+import { normalizePack } from '../js/core/pack-contract.js';
+import { makeRng } from '../js/core/rng.js';
+import { GAME } from '../js/game/config.js';
+
+const p = normalizePack(PACK);
+const plain = h => h.replace(/<br>/g, '\n').replace(/<\/?[a-z][^>]*>/g, '');
+const nums = s => (s.match(/\d+/g) || []).map(Number);
+const SUBS = { iras: ['becsles', 'osszead'], szoveges: ['kevesebb', 'tobb'], igaz: ['kisebb', 'tagos', 'kozte'], ugyesen: ['koztes', 'korrekcio', 'eredmeny', 'kivonas'] };
+
+test('a téma- és altípuslista egyezik, a felhőkulcs egyedi', () => {
+  assert.deepEqual(p.topics.map(t => t.id), Object.keys(SUBS));
+  assert.equal(GAME.cloudApp, 'matek_3oszt');
+  assert.notEqual(GAME.cloudApp, 'matek');
+});
+
+test('minden feladat: egész, nemnegatív megoldás, 1000-es számkör', () => {
+  for (const [topic, subs] of Object.entries(SUBS)) for (const sub of subs) {
+    const rng = makeRng(5);
+    for (let i = 0; i < 400; i++) {
+      const t = p.makeTask({ topic, sub, level: 1 }, rng, {});
+      const a = t.answer.correct;
+      assert(Number.isInteger(a) && a >= 0 && a <= 1000, `${topic}/${sub}: ${a}`);
+      assert(t.steps.length >= 2 && t.hint);
+      assert(t.check(a).ok && !t.check(a + 1).ok);
+    }
+  }
+});
+
+test('írásbeli összeadás és becslés: független újraszámolás', () => {
+  const rng = makeRng(1);
+  for (let i = 0; i < 400; i++) {
+    const o = p.makeTask({ topic: 'iras', sub: 'osszead' }, rng, {}), [a, b] = nums(plain(o.q));
+    assert.equal(o.answer.correct, a + b); assert(a + b <= 999);
+    const e = p.makeTask({ topic: 'iras', sub: 'becsles' }, rng, {}), [c, d] = nums(plain(e.q));
+    assert.equal(e.answer.correct, Math.round(c / 10) * 10 + Math.round(d / 10) * 10);
+  }
+});
+
+test('szöveges: a szövegből újraszámolt összeg', () => {
+  const rng = makeRng(2);
+  for (const sub of SUBS.szoveges) for (let i = 0; i < 400; i++) {
+    const t = p.makeTask({ topic: 'szoveges', sub }, rng, {}), s = plain(t.q), [n, d] = nums(s);
+    const less = /kevesebb/.test(s); assert.equal(less, sub === 'kevesebb');
+    const other = less ? n + d : n - d;
+    assert(other > 0); assert.equal(t.answer.correct, n + other); assert(n + other <= 999);
+  }
+});
+
+test('mely számok teszik igazzá: nyers erővel keresett szélsőérték', () => {
+  const rng = makeRng(3);
+  for (const sub of SUBS.igaz) for (let i = 0; i < 300; i++) {
+    const t = p.makeTask({ topic: 'igaz', sub }, rng, {}), s = plain(t.q).split('\n')[1];
+    const good = []; for (let x = 0; x <= 2000; x++) if (check(s, x)) good.push(x);
+    const want = /legkisebb/.test(plain(t.q)) ? Math.min(...good) : /legnagyobb/.test(plain(t.q)) ? Math.max(...good) : good.length;
+    assert.equal(t.answer.correct, want, s);
+  }
+  function check(expr, x) {
+    const e = expr.replace(/[◆♠♥♣▲]/g, `(${x})`).replace(/−/g, '-');
+    const parts = e.split(/([<>])/);
+    for (let k = 1; k < parts.length; k += 2) { const l = eval(parts[k - 1]), r = eval(parts[k + 1]); if (!(parts[k] === '<' ? l < r : l > r)) return false; }
+    return true;
+  }
+});
+
+test('számolj ügyesen: a kerek szám és a korrekció stimmel', () => {
+  const rng = makeRng(4);
+  for (let i = 0; i < 400; i++) {
+    const k = p.makeTask({ topic: 'ugyesen', sub: 'korrekcio' }, rng, {}), [b, x, , R] = nums(plain(k.q));
+    assert.equal(k.answer.correct, R - x);
+    const e = p.makeTask({ topic: 'ugyesen', sub: 'eredmeny' }, rng, {}), [b2, x2] = nums(plain(e.q));
+    assert.equal(e.answer.correct, b2 + x2);
+    const s = p.makeTask({ topic: 'ugyesen', sub: 'kivonas' }, rng, {}), [b3, x3] = nums(plain(s.q));
+    assert.equal(s.answer.correct, b3 - x3);
+  }
+});
+
+test('ismert sub megmarad (ismétlő kör), ismeretlen helyett újat választ', () => {
+  const t = p.makeTask({ topic: 'iras', sub: 'becsles' }, makeRng(1), {});
+  assert.equal(t.sub, 'becsles');
+  assert(['becsles', 'osszead'].includes(p.makeTask({ topic: 'iras', sub: 'x' }, makeRng(1), {}).sub));
+});
