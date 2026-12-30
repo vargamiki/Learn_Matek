@@ -112,17 +112,16 @@ export function stepsUI(box, io, steps) {
     return input;
   });
 
-  // a hálóban egy kocka egy jel; beírás után jobbra lép, a nyilak a szomszéd kockára visznek
+  // a hálóban egy kocka egy jel; beírás után a kocka marad aktív (az összeget jobbról balra írjuk), a nyilak a szomszéd kockára visznek
   const grid = el("div", "scratch-grid");
   const cells = Array.from({ length: GRID * GRID }, (_, k) => {
     const r = Math.floor(k / GRID), c = k % GRID;
     const input = field("scratch-cell", `Jegyzet, ${r + 1}. sor, ${c + 1}. kocka`);
     input.addEventListener("focus", () => input.select?.());
-    input.addEventListener("input", () => { strip(input, /[^\d+−=]/g, 1); if (input.value) move(k, 0, 1); });
+    input.addEventListener("input", () => { strip(input, /[^\d+−=]/g, 1); });
     input.addEventListener("keydown", e => {
       const step = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0], Enter: [1, 0] }[e.key];
       if (step) { e.preventDefault(); move(k, ...step); }
-      else if (e.key === "Backspace" && !input.value) { e.preventDefault(); erase(k); }
     });
     grid.append(input);
     return input;
@@ -131,17 +130,13 @@ export function stepsUI(box, io, steps) {
     const r = Math.floor(k / GRID) + dr, c = k % GRID + dc;
     if (r >= 0 && r < GRID && c >= 0 && c < GRID) cells[r * GRID + c].focus();
   };
-  // teli kockát kiürít; üresnél a sorban eggyel balra lép, és azt üríti ki
-  const erase = k => {
-    if (!cells[k].value && k % GRID) k--;
-    cells[k].value = ""; cells[k].focus();
-  };
 
   const press = key => {
     if (!live()) return;
     const k = cells.indexOf(active);
     if (k >= 0) {
-      if (key === "⌫") erase(k); else { cells[k].value = key; move(k, 0, 1); }
+      cells[k].value = key === "⌫" ? "" : key;
+      cells[k].focus();
       return;
     }
     const input = active || ins[0];

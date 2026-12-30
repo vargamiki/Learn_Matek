@@ -43,9 +43,7 @@ test("a számbillentyűzet az aktív mezőbe ír; műveleti jel csak a hálóba 
   const { a, b, cells, press } = setup();
   press("27+5"); assert.equal(a.value, "275");
   b.focus(); press("52⌫"); assert.equal(b.value, "5");
-  cells[5].focus(); press("+30"); assert.deepEqual(cells.slice(5, 8).map(c => c.value), ["+", "3", "0"]);
-  assert.equal(focused, cells[8]);
-  press("⌫"); assert.equal(cells[7].value, ""); assert.equal(focused, cells[7]);
+  cells[5].focus(); press("+"); assert.equal(cells[5].value, "+");
   assert.equal(a.value, "275"); assert.equal(b.value, "5");
 });
 
@@ -58,6 +56,15 @@ test("jegyzetelő: 25 kocka, nyilak és a háló széle; a válaszba nem számí
   type(cells[9], "-"); assert.equal(cells[9].value, "−");
   type(cells[0], "x"); assert.equal(cells[0].value, "");
   assert.equal(ui.read(), null);
+});
+
+test("jegyzetelő: beírás és törlés után a kocka marad aktív, a szomszédhoz nem nyúl", () => {
+  const { cells, press, type } = setup();
+  cells[7].focus(); type(cells[7], "3"); assert.equal(focused, cells[7]);
+  type(cells[7], "35"); assert.equal(cells[7].value, "5");
+  cells[8].focus(); press("1"); assert.equal(focused, cells[8]);
+  press("2"); assert.equal(cells[8].value, "2"); assert.equal(cells[9].value, "");
+  press("⌫⌫"); assert.equal(cells[8].value, ""); assert.equal(cells[7].value, "5"); assert.equal(focused, cells[8]);
 });
 
 test("markWrong csak a hibás lépést jelöli, a jegyzet megmarad", () => {
