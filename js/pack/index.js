@@ -1,6 +1,6 @@
 // ===== 3. osztályos matek: a tananyag-csomag a közös vázhoz =====
-// A kis PACK-szerződést használja (docs: Learn_keret/docs/tananyagcsatlakozo.md): saját felület nincs,
-// a keret a number válaszfelületet adja, a megoldáshoz hasonlít, a többi alapértelmezett.
+// A kis PACK-szerződést használja (docs: Learn_keret/docs/tananyagcsatlakozo.md): a legtöbb feladat
+// a keret number válaszfelületét használja, az írásbeli összeadás és a szöveges feladat a sajátját (answer-ui.js).
 import { TYPES, typeById } from "./feladatok.js";
 
 const TOPICS = [

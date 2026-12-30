@@ -23,10 +23,12 @@ test('minden feladat: egész, nemnegatív megoldás, 1000-es számkör', () => {
     const rng = makeRng(5);
     for (let i = 0; i < 400; i++) {
       const t = p.makeTask({ topic, sub, level: 1 }, rng, {});
-      const a = t.answer ? t.answer.correct : t.solution;
-      assert(Number.isInteger(a) && a >= 0 && a <= 1000, `${topic}/${sub}: ${a}`);
+      const a = t.answer ? t.answer.correct : t.solution, all = [].concat(a);
+      assert(all.every(x => Number.isInteger(x) && x >= 0 && x <= 1000), `${topic}/${sub}: ${a}`);
       assert(t.steps.length >= 2 && t.hint);
-      assert(t.check(a).ok && !t.check(a + 1).ok);
+      assert(t.check(a).ok);
+      // bármelyik szám elrontása hibás válasz
+      all.forEach((_, k) => { const bad = all.map((x, j) => (j === k ? x + 1 : x)); assert(!t.check(Array.isArray(a) ? bad : bad[0]).ok); });
     }
   }
 });
@@ -47,7 +49,7 @@ test('szöveges: a szövegből újraszámolt összeg', () => {
     const t = p.makeTask({ topic: 'szoveges', sub }, rng, {}), s = plain(t.q), [n, d] = nums(s);
     const less = /kevesebb/.test(s); assert.equal(less, sub === 'kevesebb');
     const other = less ? n + d : n - d;
-    assert(other > 0); assert.equal(t.answer.correct, n + other); assert(n + other <= 999);
+    assert(other > 0); assert.deepEqual(t.solution, [other, n + other]); assert(n + other <= 999);
   }
 });
 

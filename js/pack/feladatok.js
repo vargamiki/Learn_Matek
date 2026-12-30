@@ -2,7 +2,7 @@
 // Négy típus, mindegyik { id, subs, gen(sub, rng) } alakú; a gen egy feladatmezőket ad vissza (q, answer, hint, steps).
 // A számokat mindig a kapott rng adja, így a teszt magozva ugyanazt kapja vissza.
 
-import { digitsUI } from "./answer-ui.js";
+import { digitsUI, stepsUI } from "./answer-ui.js";
 
 const fmt = n => String(n);
 // Írásbeli összeadás/kivonás oszlopos kirakása (monospace, jobbra zárt)
@@ -48,11 +48,11 @@ const IRAS = {
 
 // ---------- 2. Szöveges feladat: „d-vel kevesebb/több”, összesen ----------
 const SZOVEG = [
-  { say: (n, d, rel) => `A tanulmányi versenyre ${n} alsó tagozatos tanuló jelentkezett, ${d} fővel ${rel}, mint felsős.`, ask: "Összesen hányan jelentkeztek a versenyre?" },
-  { say: (n, d, rel) => `A könyvtárban ${n} mesekönyv van, ${d} darabbal ${rel}, mint ismeretterjesztő könyv.`, ask: "Hány könyv van összesen a két csoportban?" },
-  { say: (n, d, rel) => `Az állatkertben ${n} madarat számoltak meg, ${d} darabbal ${rel}, mint emlőst.`, ask: "Hány madarat és emlőst számoltak meg együtt?" },
-  { say: (n, d, rel) => `A kertben ${n} piros virág nyílik, ${d} szállal ${rel}, mint sárga.`, ask: "Hány piros és sárga virág nyílik együtt a kertben?" },
-  { say: (n, d, rel) => `A színház pénztára kedden ${n} jegyet adott el, ${d} darabbal ${rel}, mint szerdán.`, ask: "Hány jegyet adtak el összesen a két napon?" },
+  { say: (n, d, rel) => `A tanulmányi versenyre ${n} alsó tagozatos tanuló jelentkezett, ${d} fővel ${rel}, mint felsős.`, ask: "Összesen hányan jelentkeztek a versenyre?", a: "felsős tanuló", b: "összes jelentkező" },
+  { say: (n, d, rel) => `A könyvtárban ${n} mesekönyv van, ${d} darabbal ${rel}, mint ismeretterjesztő könyv.`, ask: "Hány könyv van összesen a két csoportban?", a: "ismeretterjesztő könyv", b: "összes könyv" },
+  { say: (n, d, rel) => `Az állatkertben ${n} madarat számoltak meg, ${d} darabbal ${rel}, mint emlőst.`, ask: "Hány madarat és emlőst számoltak meg együtt?", a: "emlős", b: "madár és emlős együtt" },
+  { say: (n, d, rel) => `A kertben ${n} piros virág nyílik, ${d} szállal ${rel}, mint sárga.`, ask: "Hány piros és sárga virág nyílik együtt a kertben?", a: "sárga virág", b: "piros és sárga együtt" },
+  { say: (n, d, rel) => `A színház pénztára kedden ${n} jegyet adott el, ${d} darabbal ${rel}, mint szerdán.`, ask: "Hány jegyet adtak el összesen a két napon?", a: "szerdán eladott jegy", b: "a két napon összesen" },
 ];
 const SZOVEGES = {
   id: "szoveges",
@@ -69,11 +69,16 @@ const SZOVEGES = {
     const tail = `${c.say(n, d, rel)} ${c.ask}`;
     return {
       q: tail,
-      answer: { kind: "number", correct: total },
+      // két ellenőrzött lépés: A = a másik csoport, B = az összes; mindkettőnek jónak kell lennie
+      render: (box, io) => stepsUI(box, io, [{ label: c.a, correct: other }, { label: c.b, correct: total }]),
+      solution: [other, total],
+      check: v => ({ ok: Array.isArray(v) && v[0] === other && v[1] === total }),
+      correctText: `A: ${other}, B: ${total}`,
+      answerText: v => (Array.isArray(v) ? `A: ${v[0]}, B: ${v[1]}` : "–"),
       hint: `Előbb számold ki, mennyi a másik csoport: ${less ? "több" : "kevesebb"}, mint az első.`,
       steps: [
-        `A másik csoport: ${n} ${less ? "+" : "−"} ${d} = ${other}`,
-        `Összesen: ${n} + ${other} = ${total}`,
+        `A: ${c.a}: ${n} ${less ? "+" : "−"} ${d} = ${other}`,
+        `B: ${c.b}: ${n} + ${other} = ${total}`,
       ],
       why: () => `Ellenőrzés: ${other} ${less ? "−" : "+"} ${d} = ${n}, tehát a különbség stimmel.`,
     };
