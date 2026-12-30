@@ -2,6 +2,8 @@
 // Négy típus, mindegyik { id, subs, gen(sub, rng) } alakú; a gen egy feladatmezőket ad vissza (q, answer, hint, steps).
 // A számokat mindig a kapott rng adja, így a teszt magozva ugyanazt kapja vissza.
 
+import { digitsUI } from "./answer-ui.js";
+
 const fmt = n => String(n);
 // Írásbeli összeadás/kivonás oszlopos kirakása (monospace, jobbra zárt)
 const oszlop = (a, op, b, w = 4) => `<pre class="oszlop">${(" " + fmt(a)).padStart(w)}\n${op}${fmt(b).padStart(w - 1)}\n${"─".repeat(w)}</pre>`;
@@ -33,8 +35,10 @@ const IRAS = {
     do { a = rng.int(101, 899); b = rng.int(101, 899); } while (a + b > 999 || hasCarry(a, b) !== wantCarry);
     const s = a + b;
     return {
-      q: `<b>Add össze írásban!</b>${oszlop(a, "+", b)}`,
-      answer: { kind: "number", correct: s },
+      q: `<b>Add össze írásban!</b> Jobbról balra számolj: előbb az egyesek jegyét írd be.${oszlop(a, "+", b)}`,
+      // saját felület: egy mező egy jegynek (jobbról balra); a megoldás a szám, a keret ehhez hasonlítja a beírtat
+      render: (box, io) => digitsUI(box, io, s),
+      solution: s,
       hint: "Egyesek, tízesek, százasok: jobbról balra haladj, és ne felejtsd el az átvitelt!",
       steps: [`Egyesek: ${a % 10} + ${b % 10} = ${(a % 10) + (b % 10)}`, `Tízesek és százasok is ugyanígy, jobbról balra.`, `${a} + ${b} = ${s}`],
       why: () => `Ellenőrzés a tagok felcserélésével: ${b} + ${a} = ${s}. A két eredmény egyezik.`,

@@ -23,7 +23,7 @@ test('minden feladat: egész, nemnegatív megoldás, 1000-es számkör', () => {
     const rng = makeRng(5);
     for (let i = 0; i < 400; i++) {
       const t = p.makeTask({ topic, sub, level: 1 }, rng, {});
-      const a = t.answer.correct;
+      const a = t.answer ? t.answer.correct : t.solution;
       assert(Number.isInteger(a) && a >= 0 && a <= 1000, `${topic}/${sub}: ${a}`);
       assert(t.steps.length >= 2 && t.hint);
       assert(t.check(a).ok && !t.check(a + 1).ok);
@@ -35,7 +35,7 @@ test('írásbeli összeadás és becslés: független újraszámolás', () => {
   const rng = makeRng(1);
   for (let i = 0; i < 400; i++) {
     const o = p.makeTask({ topic: 'iras', sub: 'osszead' }, rng, {}), [a, b] = nums(plain(o.q));
-    assert.equal(o.answer.correct, a + b); assert(a + b <= 999);
+    assert.equal(o.solution, a + b); assert(a + b <= 999);
     const e = p.makeTask({ topic: 'iras', sub: 'becsles' }, rng, {}), [c, d] = nums(plain(e.q));
     assert.equal(e.answer.correct, Math.round(c / 10) * 10 + Math.round(d / 10) * 10);
   }
