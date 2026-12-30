@@ -4,10 +4,10 @@
 import { TYPES, typeById } from "./feladatok.js";
 
 const TOPICS = [
-  { id: "iras", name: "Írásbeli összeadás", icon: "🧮", color: "#2563eb", place: "Összeadás-bolygó", sub: "Becsülj, add össze, ellenőrizd!" },
-  { id: "szoveges", name: "Szöveges feladatok", icon: "📖", color: "#db2777", place: "Mese-bolygó", sub: "Hány van összesen?" },
-  { id: "igaz", name: "Mely számok teszik igazzá?", icon: "⚖️", color: "#0d9488", place: "Mérleg-bolygó", sub: "Egyenlőtlenségek, ismeretlen jelek" },
-  { id: "ugyesen", name: "Számolj ügyesen!", icon: "💡", color: "#d97706", place: "Ötlet-bolygó", sub: "Kerek számokkal fejben" },
+  { id: "iras", name: "Írásbeli összeadás", icon: "🧮", color: "#2563eb", place: "Összeadás-tisztás", sub: "Becsülj, add össze, ellenőrizd!" },
+  { id: "szoveges", name: "Szöveges feladatok", icon: "📖", color: "#db2777", place: "Mese-liget", sub: "Hány van összesen?" },
+  { id: "igaz", name: "Mely számok teszik igazzá?", icon: "⚖️", color: "#0d9488", place: "Mérleg-tó", sub: "Egyenlőtlenségek, ismeretlen jelek" },
+  { id: "ugyesen", name: "Számolj ügyesen!", icon: "💡", color: "#d97706", place: "Ötlet-barlang", sub: "Kerek számokkal fejben" },
 ];
 
 export const PACK = {

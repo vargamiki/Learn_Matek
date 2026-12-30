@@ -1,4 +1,4 @@
-// ===== Ajándékdobozok a napi nagy cél után (a Matek Űrkaland tartalma) =====
+// ===== Ajándékdobozok a napi nagy cél után (a Matek Erdő tartalma) =====
 // bonus: holnapi előleg a nagy célhoz (ennyi helyes válasszal kevesebb kell)
 export const GIFTS = [
   { id: "b3", ic: "🎟️", t: "+3 holnap!", d: "Holnap 3 helyes válasszal kevesebb kell a nagy célhoz.", bonus: 3 },
