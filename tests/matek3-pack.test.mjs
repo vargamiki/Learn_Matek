@@ -49,7 +49,7 @@ test('szöveges: a szövegből újraszámolt összeg', () => {
     const t = p.makeTask({ topic: 'szoveges', sub }, rng, {}), s = plain(t.q), [n, d] = nums(s);
     const less = /kevesebb/.test(s); assert.equal(less, sub === 'kevesebb');
     const other = less ? n + d : n - d;
-    assert(other > 0); assert.deepEqual(t.solution, [other, n + other]); assert(n + other <= 999);
+    assert(other > 0); assert.deepEqual(t.solution, [n, other, n + other]); assert(n + other <= 999);
   }
 });
 
@@ -85,4 +85,37 @@ test('ismert sub megmarad (ismétlő kör), ismeretlen helyett újat választ', 
   const t = p.makeTask({ topic: 'iras', sub: 'becsles' }, makeRng(1), {});
   assert.equal(t.sub, 'becsles');
   assert(['becsles', 'osszead'].includes(p.makeTask({ topic: 'iras', sub: 'x' }, makeRng(1), {}).sub));
+});
+
+test('súgó: minden feladatnak van levezetése, és nem írja ki a megoldást', () => {
+  assert.equal(p.stepHelp, true);
+  const rng = makeRng(6);
+  for (const [topic, subs] of Object.entries(SUBS)) for (const sub of subs) for (let i = 0; i < 400; i++) {
+    const t = p.makeTask({ topic, sub }, rng, {});
+    assert(t.helpSteps.length >= 2, `${topic}/${sub}`);
+    const inQ = nums(plain(t.q)), shown = t.helpSteps.flatMap(x => nums(plain(x)));
+    for (const a of [].concat(t.answer ? t.answer.correct : t.solution)) {
+      // a korrekció (1–5) mint magányos számjegy más szerepben is előfordulhat: ott az „= válasz” alak a tiltott
+      if (a > 9) assert(inQ.includes(a) || !shown.includes(a), `${topic}/${sub}: ${a} | ${t.helpSteps.join(' | ')}`);
+      assert(!t.helpSteps.some(x => new RegExp(`= ${a}(?!\\d)`).test(x)), `${topic}/${sub}: ${t.helpSteps.join(' | ')}`);
+    }
+  }
+});
+
+test('becslés súgója: melyik szám mire kerekül, aztán az összeadás', () => {
+  const rng = makeRng(7);
+  for (let i = 0; i < 200; i++) {
+    const t = p.makeTask({ topic: 'iras', sub: 'becsles' }, rng, {}), [a, b] = nums(plain(t.q));
+    const ra = Math.round(a / 10) * 10, rb = Math.round(b / 10) * 10, h = t.helpSteps;
+    assert(h[1].endsWith(`${a} ≈ ${ra}`) && h[2].endsWith(`${b} ≈ ${rb}`) && h[3].endsWith(`${ra} + ${rb} = ?`));
+    assert.equal(/felfelé/.test(h[1]), ra > a);
+  }
+});
+
+test('a számok ragja helyes (1-et, 3-at, 5-öt; nem 1-t, 1-vel)', () => {
+  const rng = makeRng(8);
+  for (const sub of SUBS.ugyesen) for (let i = 0; i < 200; i++) {
+    const t = p.makeTask({ topic: 'ugyesen', sub }, rng, {});
+    assert.doesNotMatch([t.q, t.hint, ...t.steps, ...t.helpSteps].join(' '), /(?<!\d)([1345]-t(?![a-zé])|[1345]-vel)/);
+  }
 });

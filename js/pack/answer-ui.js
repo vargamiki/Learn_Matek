@@ -80,16 +80,16 @@ export function digitsUI(box, io, correct) {
   };
 }
 
-// ===== Négyzethálós jegyzetelő (5×5): csak segédlet, nem ellenőrizzük és nem mentjük =====
-const GRID = 5;
+// ===== Négyzethálós jegyzetelő (5 széles, 7 magas): csak segédlet, nem ellenőrizzük és nem mentjük =====
+const COLS = 5, ROWS = 7;
 
 // egy kocka egy jel; beírás után a kocka marad aktív (az összeget jobbról balra írjuk), a nyilak a szomszéd kockára visznek
 function scratchPad() {
   const grid = el("div", "scratch-grid");
-  const cells = Array.from({ length: GRID * GRID }, (_, k) => {
+  const cells = Array.from({ length: COLS * ROWS }, (_, k) => {
     const input = el("input", "scratch-cell");
     input.type = "text"; input.inputMode = "numeric"; input.autocomplete = "off";
-    input.setAttribute("aria-label", `Jegyzet, ${Math.floor(k / GRID) + 1}. sor, ${k % GRID + 1}. kocka`);
+    input.setAttribute("aria-label", `Jegyzet, ${Math.floor(k / COLS) + 1}. sor, ${k % COLS + 1}. kocka`);
     input.addEventListener("focus", () => input.select?.());
     input.addEventListener("input", () => { input.value = input.value.replace(/-/g, "−").replace(/[^\d+−=]/g, "").slice(-1); });
     input.addEventListener("keydown", e => {
@@ -100,8 +100,8 @@ function scratchPad() {
     return input;
   });
   const move = (k, dr, dc) => {
-    const r = Math.floor(k / GRID) + dr, c = k % GRID + dc;
-    if (r >= 0 && r < GRID && c >= 0 && c < GRID) cells[r * GRID + c].focus();
+    const r = Math.floor(k / COLS) + dr, c = k % COLS + dc;
+    if (r >= 0 && r < ROWS && c >= 0 && c < COLS) cells[r * COLS + c].focus();
   };
   const node = el("div", "scratch");
   node.append(el("small", "soft", "✏️ Jegyzetelő (nem kell kitölteni)"), grid);
@@ -123,14 +123,14 @@ export function numberScratchUI(box, io, correct) {
   return { ...ui, lock: locking(ui.lock), markRight: locking(ui.markRight), showCorrect: locking(ui.showCorrect) };
 }
 
-// ===== Szöveges feladat: két lépés (A, B) és a jegyzetelő =====
-// steps: [{ label, correct }, …]; read(): a beírt számok tömbje, vagy null, ha valamelyik mező üres
+// ===== Szöveges feladat: több mező (A, B, Megoldás) és a jegyzetelő =====
+// steps: [{ name, label, correct }, …]; read(): a beírt számok tömbje, vagy null, ha valamelyik mező üres
 export function stepsUI(box, io, steps) {
   const main = el("div", "ab-main ab-rows"), pad = scratchPad();
-  const ins = steps.map(({ label }, k) => {
-    const name = "AB"[k], input = el("input", "ans-in short");
+  const ins = steps.map(({ name, label }, k) => {
+    const input = el("input", "ans-in short");
     input.type = "text"; input.inputMode = "numeric"; input.autocomplete = "off"; input.maxLength = 4;
-    input.setAttribute("aria-label", `${name}: ${label}`);
+    input.setAttribute("aria-label", label ? `${name}: ${label}` : name);
     input.addEventListener("input", () => { input.value = input.value.replace(/\D/g, ""); input.classList.remove("wrong"); });
     input.addEventListener("keydown", e => {
       if (e.key !== "Enter") return;
@@ -150,7 +150,7 @@ export function stepsUI(box, io, steps) {
   const right = () => { ins.forEach(i => { i.classList.remove("wrong"); i.classList.add("right"); }); lock(); };
   return {
     auto: false,
-    empty: "Töltsd ki az A és a B mezőt is!",
+    empty: "Töltsd ki mind a három mezőt!",
     read: () => (ins.every(i => i.value !== "") ? ins.map(i => Number(i.value)) : null),
     // csak a hibás lépést jelöli; a fókusz az első hibásra kerül
     markWrong: () => {

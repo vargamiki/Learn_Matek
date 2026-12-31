@@ -4,10 +4,14 @@
 import { TYPES, typeById } from "./feladatok.js";
 
 const TOPICS = [
-  { id: "iras", name: "Írásbeli összeadás", icon: "🧮", color: "#2563eb", place: "Összeadás-tisztás", sub: "Becsülj, add össze, ellenőrizd!" },
-  { id: "szoveges", name: "Szöveges feladatok", icon: "📖", color: "#db2777", place: "Mese-liget", sub: "Hány van összesen?" },
-  { id: "igaz", name: "Mely számok teszik igazzá?", icon: "⚖️", color: "#0d9488", place: "Mérleg-tó", sub: "Egyenlőtlenségek, ismeretlen jelek" },
-  { id: "ugyesen", name: "Számolj ügyesen!", icon: "💡", color: "#d97706", place: "Ötlet-barlang", sub: "Kerek számokkal fejben" },
+  { id: "iras", name: "Írásbeli összeadás", icon: "🧮", color: "#2563eb", place: "Összeadás-tisztás", sub: "Becsülj, add össze, ellenőrizd!",
+    tip: "Kerekítésnél az egyesek jegyét nézd: 0–4 lefelé, 5–9 felfelé. Írásbeli összeadásnál jobbról balra haladj, és vidd tovább az átvitelt!" },
+  { id: "szoveges", name: "Szöveges feladatok", icon: "📖", color: "#db2777", place: "Mese-liget", sub: "Hány van összesen?",
+    tip: "Előbb döntsd el, melyik a több, csak utána számolj!" },
+  { id: "igaz", name: "Mely számok teszik igazzá?", icon: "⚖️", color: "#0d9488", place: "Mérleg-tó", sub: "Egyenlőtlenségek, ismeretlen jelek",
+    tip: "Számold ki az ismert oldalt, aztán keresd a jel mellé a legközelebbi jó számot!" },
+  { id: "ugyesen", name: "Számolj ügyesen!", icon: "💡", color: "#d97706", place: "Ötlet-barlang", sub: "Kerek számokkal fejben",
+    tip: "Ha egy szám majdnem kerek, számolj a kerek számmal, és a végén igazítsd ki a különbséget!" },
 ];
 
 export const PACK = {
@@ -15,6 +19,7 @@ export const PACK = {
   version: "1.0.0",
   id: "matek-3-osztaly",
   topics: TOPICS,
+  stepHelp: true, // ❓ / F1 feladat közben: a levezetés következő lépése (task.helpSteps), a végeredmény nélkül
   makeTask(item, rng) {
     const T = typeById(item.topic);
     const known = typeof item.sub === "string" && T.subs.some(s => s.id === item.sub);
@@ -26,7 +31,7 @@ export const PACK = {
   subLabel: (topic, sub) => { const T = typeById(topic), s = T && T.subs.find(x => x.id === sub); return s ? s.name : sub; },
   help: id => {
     const T = TOPICS.find(x => x.id === id), I = typeById(id);
-    return { title: `${T.icon} ${T.name}`, subtitle: T.sub, items: I.subs.map(s => s.name) };
+    return { title: `${T.icon} ${T.name}`, subtitle: T.sub, items: I.subs.map(s => s.name), tip: T.tip };
   },
 };
 export { TYPES };

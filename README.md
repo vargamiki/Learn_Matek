@@ -11,6 +11,8 @@ Gyakorló játék 3. osztályosoknak, a tankönyv gyakorlóoldalainak mintájár
 | ⚖️ Mely számok teszik igazzá? | egyenlőtlenségek ismeretlen jellel: legkisebb, legnagyobb, hány szám |
 | 💡 Számolj ügyesen! | +/− kerek szám és korrekció (pl. 128 + 297 = 128 + 300 − 3) |
 
+A ❓ gomb feladat közben lépésenként levezeti a megoldást (`helpSteps`), a végeredményt nem írja ki.
+
 Új típus: egy elem a `TYPES` tömbben (`feladatok.js`) és egy téma az `index.js` `TOPICS` listájában.
 
 ## Futtatás és teszt

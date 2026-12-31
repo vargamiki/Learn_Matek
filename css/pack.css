@@ -8,7 +8,7 @@
 .dig small { font-size: 13px; font-weight: 700; }
 /* A feladat 2/3, a magyarázat 1/3: így a jegyzetelő iPaden is a válaszmezők mellé fér (860px alatt a keret egy oszlopra vált) */
 @media (min-width: 861px) { .play-grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } }
-/* Válaszmezők, mellettük 5×5-ös négyzethálós jegyzetelő (szöveges feladat, becslés) */
+/* Válaszmezők, mellettük 5 széles, 7 magas négyzethálós jegyzetelő (szöveges feladat, becslés) */
 .ab-wrap { display: flex; flex-wrap: wrap; gap: 20px 24px; align-items: flex-start; margin-top: 12px; }
 .ab-main { width: 302px; }
 .ab-rows { display: grid; gap: 10px; }
