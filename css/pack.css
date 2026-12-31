@@ -20,3 +20,11 @@
 .scratch-grid { display: grid; grid-template-columns: repeat(5, 44px); width: max-content; border: 1px solid #93c5fd; }
 .scratch-cell { box-sizing: border-box; width: 44px; height: 44px; padding: 0; border: 1px solid #bfdbfe; border-radius: 0; background: #fff; color: var(--ink); font: inherit; font-size: 24px; font-weight: 700; text-align: center; }
 .scratch-cell:focus { outline: 3px solid var(--pri); outline-offset: -3px; }
+/* iPaden és nagyobb képernyőn kisebb kockák, hogy a billentyűzet kevesebbet takarjon ki; telefonon marad a 44px */
+@media (min-width: 641px) {
+  .scratch-grid { grid-template-columns: repeat(5, 36px); }
+  .scratch-cell { width: 36px; height: 36px; font-size: 21px; }
+  .scratch small { max-width: 182px; }
+}
+/* Becslés: a háló a művelet sora mellé csúszik fel (csak ott, ahol biztosan a mező mellé fér) */
+@media (min-width: 900px) { .ab-up .scratch { margin-top: -42px; } }

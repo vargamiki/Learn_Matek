@@ -104,13 +104,14 @@ function scratchPad() {
     if (r >= 0 && r < ROWS && c >= 0 && c < COLS) cells[r * COLS + c].focus();
   };
   const node = el("div", "scratch");
-  node.append(el("small", "soft", "✏️ Jegyzetelő (nem kell kitölteni)"), grid);
+  // a felirat a háló alatt van, hogy nyitott billentyűzetnél több sor látszódjon
+  node.append(grid, el("small", "soft", "✏️ Jegyzetelő (nem kell kitölteni)"));
   return { node, lock: () => cells.forEach(c => { c.disabled = true; }) };
 }
 
 // a válaszmezők balra, a jegyzetelő melléjük
-function besideScratch(box, main, pad) {
-  const wrap = el("div", "ab-wrap");
+function besideScratch(box, main, pad, cls = "") {
+  const wrap = el("div", `ab-wrap ${cls}`.trim());
   wrap.append(main, pad.node); box.append(wrap);
 }
 
@@ -118,7 +119,7 @@ function besideScratch(box, main, pad) {
 export function numberScratchUI(box, io, correct) {
   const main = el("div", "ab-main"), pad = scratchPad();
   const ui = numberUI(main, io, { read: readNumber, correct });
-  besideScratch(box, main, pad);
+  besideScratch(box, main, pad, "ab-up"); // a kérdés utolsó sora rövid (a + b ≈ ?), a háló felér mellé
   const locking = fn => () => { fn(); pad.lock(); };
   return { ...ui, lock: locking(ui.lock), markRight: locking(ui.markRight), showCorrect: locking(ui.showCorrect) };
 }

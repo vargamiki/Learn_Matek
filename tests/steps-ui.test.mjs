@@ -25,7 +25,7 @@ const setup = () => {
   const ui = stepsUI(box, { answering: () => true, submit: () => submits.push(ui.read()), focus: n => n.focus() },
     [{ name: "A", label: "madár", correct: 245 }, { name: "B", label: "emlős", correct: 275 }, { name: "Megoldás", label: "", correct: 520 }]);
   const [main, note] = box.children[0].children;
-  const [a, b, m] = main.children.map(r => r.children[2]), cells = note.children[1].children;
+  const [a, b, m] = main.children.map(r => r.children[2]), cells = note.children[0].children;
   const type = (input, v) => { input.value = v; input.dispatchEvent(new Event("input")); };
   const key = (input, k) => input.dispatchEvent(Object.assign(new Event("keydown", { cancelable: true }), { key: k }));
   return { ui, main, a, b, m, cells, type, key, submits };
@@ -80,7 +80,7 @@ test("showCorrect kitölti a három mezőt, és mindent zárol", () => {
 test("becslés: egy számmező és jegyzetelő; a jegyzet nem válasz, a zárolás a hálóra is érvényes", () => {
   const box = new Element("div");
   const ui = numberScratchUI(box, { answering: () => true, submit() {} }, 670);
-  const [main, note] = box.children[0].children, [input] = main.children, cells = note.children[1].children;
+  const [main, note] = box.children[0].children, [input] = main.children, cells = note.children[0].children;
   assert.equal(main.children.length, 1); assert.equal(cells.length, 35);
   cells[0].value = "9"; assert.equal(ui.read(), null);
   input.value = "670"; assert.equal(ui.read(), 670);
