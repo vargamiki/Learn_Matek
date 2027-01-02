@@ -119,3 +119,13 @@ test('a számok ragja helyes (1-et, 3-at, 5-öt; nem 1-t, 1-vel)', () => {
     assert.doesNotMatch([t.q, t.hint, ...t.steps, ...t.helpSteps].join(' '), /(?<!\d)([1345]-t(?![a-zé])|[1345]-vel)/);
   }
 });
+
+test('kivonás ügyesen: a tipp és a súgó szerint többet vontál ki, ezért visszaadsz', () => {
+  const rng = makeRng(9);
+  for (let i = 0; i < 200; i++) {
+    const t = p.makeTask({ topic: 'ugyesen', sub: 'kivonas' }, rng, {});
+    assert.match(t.hint, /többet vontál ki.*adj hozzá/);
+    assert.match(t.helpSteps.join(' '), /többet vontál ki.*adj vissza/);
+    assert.doesNotMatch([t.q, t.hint, ...t.steps, ...t.helpSteps].join(' '), /kevesebbet/);
+  }
+});
