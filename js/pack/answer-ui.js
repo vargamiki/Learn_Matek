@@ -115,11 +115,12 @@ function besideScratch(box, main, pad, cls = "") {
   wrap.append(main, pad.node); box.append(wrap);
 }
 
-// ===== Egy szám a válasz, mellette jegyzetelő (becslés) =====
-export function numberScratchUI(box, io, correct) {
+// ===== Egy szám a válasz, mellette jegyzetelő (becslés, Mérleg-tó) =====
+// up: a háló felcsúszik a kérdés utolsó sora mellé; csak akkor kérd, ha az a sor biztosan rövid (becslés: a + b ≈ ?)
+export function numberScratchUI(box, io, correct, { up = false } = {}) {
   const main = el("div", "ab-main"), pad = scratchPad();
   const ui = numberUI(main, io, { read: readNumber, correct });
-  besideScratch(box, main, pad, "ab-up"); // a kérdés utolsó sora rövid (a + b ≈ ?), a háló felér mellé
+  besideScratch(box, main, pad, up ? "ab-up" : "");
   const locking = fn => () => { fn(); pad.lock(); };
   return { ...ui, lock: locking(ui.lock), markRight: locking(ui.markRight), showCorrect: locking(ui.showCorrect) };
 }

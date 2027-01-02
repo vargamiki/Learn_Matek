@@ -2,7 +2,7 @@
 // Futtatás: node tests/matek3-pack.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PACK } from '../js/pack/index.js';
+import { PACK, TYPES } from '../js/pack/index.js';
 import { normalizePack } from '../js/core/pack-contract.js';
 import { makeRng } from '../js/core/rng.js';
 import { GAME } from '../js/game/config.js';
@@ -10,7 +10,10 @@ import { GAME } from '../js/game/config.js';
 const p = normalizePack(PACK);
 const plain = h => h.replace(/<br>/g, '\n').replace(/<\/?[a-z][^>]*>/g, '');
 const nums = s => (s.match(/\d+/g) || []).map(Number);
-const SUBS = { iras: ['becsles', 'osszead'], szoveges: ['kevesebb', 'tobb'], igaz: ['kisebb', 'tagos', 'kozte'], ugyesen: ['koztes', 'korrekcio', 'eredmeny', 'kivonas'] };
+const SUBS = { iras: ['becsles', 'osszead'], szoveges: ['kevesebb'], igaz: ['kisebb', 'tagos', 'kozte'], ugyesen: ['koztes', 'korrekcio', 'eredmeny'] };
+// kikapcsolt altípusok: nem jönnek elő, de a generátoruk jó marad
+const OFF = { szoveges: ['tobb'], ugyesen: ['kivonas'] };
+const gen = (topic, sub, rng) => TYPES.find(t => t.id === topic).gen(sub, rng);
 
 test('a téma- és altípuslista egyezik, a felhőkulcs egyedi', () => {
   assert.deepEqual(p.topics.map(t => t.id), Object.keys(SUBS));
@@ -45,8 +48,8 @@ test('írásbeli összeadás és becslés: független újraszámolás', () => {
 
 test('szöveges: a szövegből újraszámolt összeg', () => {
   const rng = makeRng(2);
-  for (const sub of SUBS.szoveges) for (let i = 0; i < 400; i++) {
-    const t = p.makeTask({ topic: 'szoveges', sub }, rng, {}), s = plain(t.q), [n, d] = nums(s);
+  for (const sub of ['kevesebb', 'tobb']) for (let i = 0; i < 400; i++) {
+    const t = gen('szoveges', sub, rng), s = plain(t.q), [n, d] = nums(s);
     const less = /kevesebb/.test(s); assert.equal(less, sub === 'kevesebb');
     const other = less ? n + d : n - d;
     assert(other > 0); assert.deepEqual(t.solution, [n, other, n + other]); assert(n + other <= 999);
@@ -76,7 +79,7 @@ test('számolj ügyesen: a kerek szám és a korrekció stimmel', () => {
     assert.equal(k.answer.correct, R - x);
     const e = p.makeTask({ topic: 'ugyesen', sub: 'eredmeny' }, rng, {}), [b2, x2] = nums(plain(e.q));
     assert.equal(e.answer.correct, b2 + x2);
-    const s = p.makeTask({ topic: 'ugyesen', sub: 'kivonas' }, rng, {}), [b3, x3] = nums(plain(s.q));
+    const s = gen('ugyesen', 'kivonas', rng), [b3, x3] = nums(plain(s.q));
     assert.equal(s.answer.correct, b3 - x3);
   }
 });
@@ -123,9 +126,31 @@ test('a számok ragja helyes (1-et, 3-at, 5-öt; nem 1-t, 1-vel)', () => {
 test('kivonás ügyesen: a tipp és a súgó szerint többet vontál ki, ezért visszaadsz', () => {
   const rng = makeRng(9);
   for (let i = 0; i < 200; i++) {
-    const t = p.makeTask({ topic: 'ugyesen', sub: 'kivonas' }, rng, {});
+    const t = gen('ugyesen', 'kivonas', rng);
     assert.match(t.hint, /többet vontál ki.*adj hozzá/);
     assert.match(t.helpSteps.join(' '), /többet vontál ki.*adj vissza/);
     assert.doesNotMatch([t.q, t.hint, ...t.steps, ...t.helpSteps].join(' '), /kevesebbet/);
+  }
+});
+
+test('kikapcsolt altípus nem jön elő: se kérésre, se véletlenül, se a súgóban; a neve megmarad', () => {
+  const rng = makeRng(10);
+  for (const [topic, subs] of Object.entries(OFF)) for (const sub of subs) {
+    for (let i = 0; i < 200; i++) {
+      assert(SUBS[topic].includes(p.makeTask({ topic, sub }, rng, {}).sub));
+      assert(SUBS[topic].includes(p.makeTask({ topic }, rng, {}).sub));
+    }
+    assert.notEqual(PACK.subLabel(topic, sub), sub);
+    assert(!PACK.help(topic).items.includes(PACK.subLabel(topic, sub)));
+  }
+});
+
+test('nincs háromjegyű szám írásbeli kivonása: csak egyjegyű vagy kerek tízes vonható ki', () => {
+  const rng = makeRng(11);
+  for (const [topic, subs] of Object.entries(SUBS)) for (const sub of subs) for (let i = 0; i < 400; i++) {
+    const t = p.makeTask({ topic, sub }, rng, {});
+    for (const text of [t.q, t.hint, t.why(), ...t.steps, ...t.helpSteps].map(plain)) for (const [, k] of text.matchAll(/− (\d+)/g)) {
+      assert(Number(k) < 10 || (Number(k) < 100 && Number(k) % 10 === 0), `${topic}/${sub}: ${text}`);
+    }
   }
 });

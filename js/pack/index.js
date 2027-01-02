@@ -1,6 +1,6 @@
 // ===== 3. osztályos matek: a tananyag-csomag a közös vázhoz =====
 // A kis PACK-szerződést használja (docs: Learn_keret/docs/tananyagcsatlakozo.md): a legtöbb feladat
-// a keret number válaszfelületét használja, az írásbeli összeadás (a becslés is) és a szöveges feladat a sajátját (answer-ui.js).
+// a keret number válaszfelületét használja, az írásbeli összeadás (a becslés is), a szöveges feladat és a Mérleg-tó a sajátját (answer-ui.js).
 import { TYPES, typeById } from "./feladatok.js";
 
 const TOPICS = [
@@ -14,6 +14,9 @@ const TOPICS = [
     tip: "Ha egy szám majdnem kerek, számolj a kerek számmal, és a végén igazítsd ki a különbséget!" },
 ];
 
+// a most előkerülő altípusok (az off: true jelűek kimaradnak)
+const activeSubs = T => T.subs.filter(s => !s.off);
+
 export const PACK = {
   contractVersion: 1,
   version: "1.0.0",
@@ -22,8 +25,8 @@ export const PACK = {
   stepHelp: true, // ❓ / F1 feladat közben: a levezetés következő lépése (task.helpSteps), a végeredmény nélkül
   makeTask(item, rng) {
     const T = typeById(item.topic);
-    const known = typeof item.sub === "string" && T.subs.some(s => s.id === item.sub);
-    const sub = known ? item.sub : rng.pick(T.subs).id;
+    const known = typeof item.sub === "string" && activeSubs(T).some(s => s.id === item.sub);
+    const sub = known ? item.sub : rng.pick(activeSubs(T)).id;
     const t = T.gen(sub, rng);
     const S = T.subs.find(s => s.id === sub);
     return { sub, meta: `${TOPICS.find(x => x.id === T.id).icon} ${S.name}`, ...t };
@@ -31,7 +34,7 @@ export const PACK = {
   subLabel: (topic, sub) => { const T = typeById(topic), s = T && T.subs.find(x => x.id === sub); return s ? s.name : sub; },
   help: id => {
     const T = TOPICS.find(x => x.id === id), I = typeById(id);
-    return { title: `${T.icon} ${T.name}`, subtitle: T.sub, items: I.subs.map(s => s.name), tip: T.tip };
+    return { title: `${T.icon} ${T.name}`, subtitle: T.sub, items: activeSubs(I).map(s => s.name), tip: T.tip };
   },
 };
 export { TYPES };

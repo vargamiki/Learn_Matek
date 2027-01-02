@@ -1,6 +1,8 @@
 // ===== 3. osztályos matek: a feladatgenerátorok (1000-es számkör) =====
 // Négy típus, mindegyik { id, subs, gen(sub, rng) } alakú; a gen feladatmezőket ad vissza (q, answer, hint, steps, helpSteps).
 // helpSteps: a ❓ súgó lépései. Levezetnek a megoldásig (ökölszabállyal, ha van), de a végeredmény helyén „?” áll.
+// off: true egy altípuson: most nem jön elő (a neve a régi naplóhoz megmarad); visszakapcsolás: az off törlése.
+// Háromjegyű szám írásbeli kivonása még egyik feladatban sincs: csak kerek tízes vagy egyjegyű szám vonható ki.
 // A számokat mindig a kapott rng adja, így a teszt magozva ugyanazt kapja vissza.
 
 import { digitsUI, numberScratchUI, stepsUI } from "./answer-ui.js";
@@ -31,7 +33,7 @@ const IRAS = {
         q: `<b>Becsülj!</b> Kerekítsd a tagokat tízesekre, és add össze a kerekített számokat:<br>${a} + ${b} ≈ ?`,
         answer: { kind: "number", correct: ans },
         // a számmező mellé jegyzetelő is kerül
-        render: (box, io) => numberScratchUI(box, io, ans),
+        render: (box, io) => numberScratchUI(box, io, ans, { up: true }),
         hint: "Nézd az egyesek jegyét: 0, 1, 2, 3, 4 esetén lefelé, 5, 6, 7, 8, 9 esetén felfelé kerekíts!",
         steps: [kerekites(a), kerekites(b), `${ra} + ${rb} = ${ans}`],
         helpSteps: [
@@ -90,7 +92,7 @@ const SZOVEGES = {
   id: "szoveges",
   subs: [
     { id: "kevesebb", name: "…-val kevesebb, mint…" },
-    { id: "tobb", name: "…-val több, mint…" },
+    { id: "tobb", name: "…-val több, mint…", off: true },
   ],
   gen(sub, rng) {
     const c = rng.pick(SZOVEG), less = sub === "kevesebb";
@@ -119,7 +121,7 @@ const SZOVEGES = {
         `B: ${c.b}: ezért ${less ? "hozzáadunk" : "kivonunk"}: ${n} ${less ? "+" : "−"} ${d} = ?`,
         "Megoldás: add össze az A-t és a B-t!",
       ],
-      why: () => `Ellenőrzés: ${other} ${less ? "−" : "+"} ${d} = ${n}, tehát a különbség stimmel.`,
+      why: () => (less ? `Ellenőrzés a tagok felcserélésével: ${d} + ${n} = ${other}.` : `Ellenőrzés: ${other} + ${d} = ${n}, tehát a különbség stimmel.`),
     };
   },
 };
@@ -134,7 +136,12 @@ const IGAZ = {
     { id: "tagos", name: "Egyenlőtlenség műveletekkel" },
     { id: "kozte", name: "Két szám között" },
   ],
+  // mindhárom altípus számmezője mellé jegyzetelő kerül
   gen(sub, rng) {
+    const t = IGAZ.task(sub, rng);
+    return { ...t, render: (box, io) => numberScratchUI(box, io, t.answer.correct) };
+  },
+  task(sub, rng) {
     const sh = rng.pick(SHAPES);
     if (sub === "kisebb") {
       const [a, b] = sumPair(rng, 120, 700), S = a + b, upper = rng.chance(0.5);
@@ -153,7 +160,7 @@ const IGAZ = {
       };
     }
     if (sub === "tagos") {
-      const k = rng.pick([10, 20, 30, 40, 50, 100]); let a, b; do { [a, b] = sumPair(rng, 200, 700); } while (a + b + k + 1 > 999);
+      const k = rng.pick([10, 20, 30, 40, 50]); let a, b; do { [a, b] = sumPair(rng, 200, 700); } while (a + b + k + 1 > 999);
       const S = a + b;
       if (rng.chance(0.5)) {
         return {
@@ -161,7 +168,7 @@ const IGAZ = {
           answer: { kind: "number", correct: S - k - 1 },
           hint: `Az összeg ${S}. A ${sh} + ${k} összegnek ennél kisebbnek kell lennie.`,
           steps: [`${a} + ${b} = ${S}`, `${sh} + ${k} < ${S}, azaz ${sh} < ${S - k}`, `A legnagyobb ilyen egész szám: ${S - k - 1}`],
-          helpSteps: [`Számold ki az ismert oldalt: ${a} + ${b} = ${S}`, `${sh} + ${k} < ${S}. Vedd el a ${k}-${k === 20 || k === 30 || k === 100 ? "at" : "et"}: ${S} − ${k} = ${S - k}, tehát ${sh} < ${S - k}`, `Melyik egész szám áll közvetlenül ${S - k} előtt?`],
+          helpSteps: [`Számold ki az ismert oldalt: ${a} + ${b} = ${S}`, `${sh} + ${k} < ${S}. Vedd el a ${k}-${k === 20 || k === 30 ? "at" : "et"}: ${S} − ${k} = ${S - k}, tehát ${sh} < ${S - k}`, `Melyik egész szám áll közvetlenül ${S - k} előtt?`],
         };
       }
       return {
@@ -174,13 +181,13 @@ const IGAZ = {
     }
     // kozte
     let a, b, c, d, hi, lo;
-    do { [a, b] = sumPair(rng, 120, 600); [c, d] = sumPair(rng, 120, 600); hi = a + b; lo = c + d; } while (hi - lo < 5 || hi - lo > 40);
+    do { [a, b] = sumPair(rng, 120, 600); [c, d] = sumPair(rng, 120, 600); hi = a + b; lo = c + d; } while (hi - lo < 5 || hi - lo > 12); // kevés szám, hogy kivonás nélkül, számlálással is menjen
     return {
       q: `<b>Mely számok teszik igazzá?</b><br>${a} + ${b} > ${sh} > ${c} + ${d}<br>Hány egész szám írható ${sh} helyére?`,
       answer: { kind: "number", correct: hi - lo - 1 },
       hint: "Számold ki mindkét összeget; a két érték között lévő egész számokat keresed.",
       steps: [`${a} + ${b} = ${hi}`, `${c} + ${d} = ${lo}`, `${lo} és ${hi} között: ${lo + 1}-től ${hi - 1}-ig, ez ${hi - lo - 1} szám`],
-      helpSteps: [`${a} + ${b} = ${hi}`, `${c} + ${d} = ${lo}`, `A két szélső szám nem jó: az első jó szám ${lo + 1}, az utolsó ${hi - 1}.`, `Ökölszabály: vond ki a kisebb szélsőt a nagyobból, és vegyél el még egyet: ${hi} − ${lo} − 1 = ?`],
+      helpSteps: [`${a} + ${b} = ${hi}`, `${c} + ${d} = ${lo}`, `A két szélső szám nem jó: az első jó szám ${lo + 1}, az utolsó ${hi - 1}.`, `Számold meg egyesével: ${lo + 1}, ${lo + 2}, … ${hi - 1}. Hány számot mondtál?`],
     };
   },
 };
@@ -192,7 +199,7 @@ const UGYESEN = {
     { id: "koztes", name: "Kerek számot adok hozzá" },
     { id: "korrekcio", name: "Mennyit kell visszavenni?" },
     { id: "eredmeny", name: "Összeadás ügyesen" },
-    { id: "kivonas", name: "Kivonás ügyesen" },
+    { id: "kivonas", name: "Kivonás ügyesen", off: true },
   ],
   gen(sub, rng) {
     const R = rng.pick([200, 300, 400, 500, 600]), d = rng.int(1, 5), x = R - d;
@@ -223,8 +230,8 @@ const UGYESEN = {
         q: `<b>Számolj ügyesen!</b><br>${b} + ${x} helyett kiszámoltad: ${b} + ${R} = ${mid}.<br>Mennyit kell ebből <b>levonnod</b>, hogy a ${b} + ${x} eredményét kapd?`,
         answer: { kind: "number", correct: d },
         hint: `Nézd meg, mennyivel van ${x} a ${R} alatt.`,
-        steps: [`${R} − ${x} = ${d}`, `${mid} − ${d} = ${res}`],
-        helpSteps: [`${x} helyett ${R} került az összeadásba, ez több a kelleténél.`, `Számolj fel ${x} és ${R} között: ${R} − ${x} = ? Ennyit kell levonni.`],
+        steps: [`${x} + ${d} = ${R}, tehát ${VAL[d]} többet adtál hozzá`, `${mid} − ${d} = ${res}`],
+        helpSteps: [`${x} helyett ${R} került az összeadásba, ez több a kelleténél.`, `Számolj fel ${x} és ${R} között: ${x} + ? = ${R}. Ennyit kell levonni.`],
       };
     }
     return {

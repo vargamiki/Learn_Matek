@@ -19,6 +19,8 @@ class Element extends EventTarget {
 }
 globalThis.document = { createElement: tag => new Element(tag) };
 const { numberScratchUI, stepsUI } = await import("../js/pack/answer-ui.js");
+const { PACK } = await import("../js/pack/index.js");
+const { makeRng } = await import("../js/core/rng.js");
 
 const setup = () => {
   const box = new Element("div"), submits = [];
@@ -86,4 +88,16 @@ test("becslés: egy számmező és jegyzetelő; a jegyzet nem válasz, a zárol�
   input.value = "670"; assert.equal(ui.read(), 670);
   ui.showCorrect(); assert.equal(input.value, "670");
   assert([input, ...cells].every(x => x.disabled));
+});
+
+test("Mérleg-tó: mindhárom altípusnál 5×7-es jegyzetelő van a számmező mellett, és nem csúszik fel a hosszú kérdéssorra", () => {
+  for (const sub of ["kisebb", "tagos", "kozte"]) for (let seed = 1; seed <= 20; seed++) {
+    const t = PACK.makeTask({ topic: "igaz", sub }, makeRng(seed)), box = new Element("div");
+    const ui = t.render(box, { answering: () => true, submit() {} });
+    const wrap = box.children[0], [main, note] = wrap.children, [input] = main.children;
+    assert.equal(note.children[0].children.length, 35);
+    assert(!wrap.className.includes("ab-up"));
+    input.value = String(t.answer.correct); assert.equal(ui.read(), t.answer.correct);
+    input.value = ""; ui.showCorrect(); assert.equal(input.value, String(t.answer.correct));
+  }
 });
