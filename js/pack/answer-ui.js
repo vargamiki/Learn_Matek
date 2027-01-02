@@ -115,7 +115,7 @@ function besideScratch(box, main, pad, cls = "") {
   wrap.append(main, pad.node); box.append(wrap);
 }
 
-// ===== Egy szám a válasz, mellette jegyzetelő (becslés, Mérleg-tó) =====
+// ===== Egy szám a válasz, mellette jegyzetelő (becslés, Mérleg-tó, Ötlet-barlang) =====
 // up: a háló felcsúszik a kérdés utolsó sora mellé; csak akkor kérd, ha az a sor biztosan rövid (becslés: a + b ≈ ?)
 export function numberScratchUI(box, io, correct, { up = false } = {}) {
   const main = el("div", "ab-main"), pad = scratchPad();

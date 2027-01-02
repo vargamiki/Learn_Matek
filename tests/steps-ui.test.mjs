@@ -90,9 +90,9 @@ test("becslés: egy számmező és jegyzetelő; a jegyzet nem válasz, a zárol�
   assert([input, ...cells].every(x => x.disabled));
 });
 
-test("Mérleg-tó: mindhárom altípusnál 5×7-es jegyzetelő van a számmező mellett, és nem csúszik fel a hosszú kérdéssorra", () => {
-  for (const sub of ["kisebb", "tagos", "kozte"]) for (let seed = 1; seed <= 20; seed++) {
-    const t = PACK.makeTask({ topic: "igaz", sub }, makeRng(seed)), box = new Element("div");
+test("Mérleg-tó és Ötlet-barlang: minden altípusnál 5×7-es jegyzetelő van a számmező mellett, és nem csúszik fel a hosszú kérdéssorra", () => {
+  for (const [topic, subs] of [["igaz", ["kisebb", "tagos", "kozte"]], ["ugyesen", ["koztes", "korrekcio", "eredmeny"]]]) for (const sub of subs) for (let seed = 1; seed <= 20; seed++) {
+    const t = PACK.makeTask({ topic, sub }, makeRng(seed)), box = new Element("div");
     const ui = t.render(box, { answering: () => true, submit() {} });
     const wrap = box.children[0], [main, note] = wrap.children, [input] = main.children;
     assert.equal(note.children[0].children.length, 35);

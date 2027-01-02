@@ -8,6 +8,8 @@
 import { digitsUI, numberScratchUI, stepsUI } from "./answer-ui.js";
 
 const fmt = n => String(n);
+// egy számmezős feladat, a mező mellett 5×7-es jegyzetelővel
+const withPad = t => ({ ...t, render: (box, io) => numberScratchUI(box, io, t.answer.correct) });
 // Írásbeli összeadás/kivonás oszlopos kirakása (monospace, jobbra zárt)
 const oszlop = (a, op, b, w = 4) => `<pre class="oszlop">${(" " + fmt(a)).padStart(w)}\n${op}${fmt(b).padStart(w - 1)}\n${"─".repeat(w)}</pre>`;
 const tizre = n => Math.round(n / 10) * 10;
@@ -136,11 +138,7 @@ const IGAZ = {
     { id: "tagos", name: "Egyenlőtlenség műveletekkel" },
     { id: "kozte", name: "Két szám között" },
   ],
-  // mindhárom altípus számmezője mellé jegyzetelő kerül
-  gen(sub, rng) {
-    const t = IGAZ.task(sub, rng);
-    return { ...t, render: (box, io) => numberScratchUI(box, io, t.answer.correct) };
-  },
+  gen: (sub, rng) => withPad(IGAZ.task(sub, rng)),
   task(sub, rng) {
     const sh = rng.pick(SHAPES);
     if (sub === "kisebb") {
@@ -201,7 +199,8 @@ const UGYESEN = {
     { id: "eredmeny", name: "Összeadás ügyesen" },
     { id: "kivonas", name: "Kivonás ügyesen", off: true },
   ],
-  gen(sub, rng) {
+  gen: (sub, rng) => withPad(UGYESEN.task(sub, rng)),
+  task(sub, rng) {
     const R = rng.pick([200, 300, 400, 500, 600]), d = rng.int(1, 5), x = R - d;
     if (sub === "kivonas") {
       let b; do { b = rng.int(R + 20, 999); } while (b - x < 0);
